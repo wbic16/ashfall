@@ -15,4 +15,4 @@ reasoning: First-party engine with a small, fully-audited external
   surface (23-package lock). The version drift noted above is a
   bookkeeping defect in the holo-phext repo, not a dependency
   problem; it is recorded here so it is not silent.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.

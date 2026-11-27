@@ -151,7 +151,7 @@ mod tests {
 
     #[test]
     fn audits_and_budget() {
-        let dir = std::env::temp_dir().join("pdl-policy-test");
+        let dir = std::env::temp_dir().join("ashfall-policy-test");
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         let mut bytes = b"transitive-budget: 40\n".to_vec();

@@ -10,4 +10,4 @@ reasoning: Essential mechanism, one-package drag, and the safe
   wrapper over mmap syscalls is precisely the kind of unsafe-
   adjacent surface a small audited crate should own instead of
   every consumer hand-rolling it. Pass.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.

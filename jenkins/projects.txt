@@ -1,4 +1,4 @@
-# Projects linted by the ranch Jenkins phext-dep-lint job.
+# Projects linted by the ranch Jenkins ashfall job.
 # The job checks out each wbic16 repo at `exo` into fleet/<name>
 # (from the hub clones or GitHub over SSH) and runs the linter
 # over the paths below. Seeded from the EE 1029 fleet baseline

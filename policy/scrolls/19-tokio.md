@@ -17,4 +17,4 @@ reasoning: Passed WITH feature discipline, which is where tokio's
   features (fs, process, full, …) widens the tree silently and
   requires re-audit before use. The runtime itself is essential,
   maintained, and bounded under that discipline.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.

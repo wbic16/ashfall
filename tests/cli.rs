@@ -31,7 +31,7 @@ fn write_project(dir: &Path, manifest: &str, lock: Option<&str>) -> PathBuf {
 }
 
 fn run(policy: &Path, extra: &[&str], target: &Path) -> (String, i32) {
-    let bin = env!("CARGO_BIN_EXE_phext-dep-lint");
+    let bin = env!("CARGO_BIN_EXE_ashfall");
     let mut cmd = Command::new(bin);
     cmd.arg("--policy").arg(policy);
     for a in extra {
@@ -249,7 +249,7 @@ fn json_format_is_wellformed() {
         "[package]\nname = \"p\"\nversion = \"0.1.0\"\n",
         Some("version = 3\n[[package]]\nname = \"p\"\nversion = \"0.1.0\"\n"),
     );
-    let bin = env!("CARGO_BIN_EXE_phext-dep-lint");
+    let bin = env!("CARGO_BIN_EXE_ashfall");
     let out = Command::new(bin)
         .arg("--policy")
         .arg(&policy)
@@ -259,7 +259,7 @@ fn json_format_is_wellformed() {
         .output()
         .unwrap();
     let s = String::from_utf8_lossy(&out.stdout).into_owned();
-    assert!(s.contains("\"tool\": \"phext-dep-lint\""), "{}", s);
+    assert!(s.contains("\"tool\": \"ashfall\""), "{}", s);
     assert!(s.contains("\"status\": \"pass\""), "{}", s);
     // crude balance check
     assert_eq!(s.matches('{').count(), s.matches('}').count());

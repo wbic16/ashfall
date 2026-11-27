@@ -1,4 +1,4 @@
-# phext-dep-lint
+# ashfall
 
 A dependency linter for Rust projects, enforcing
 **phext-minimum-viable-dependencies**.
@@ -24,7 +24,7 @@ mechanical. It is itself built from the Rust standard library
 alone — zero dependencies — because a dependency linter that
 needed an exception for its own tree would be the slop it
 exists to catch. Its own tree is the first proof of the policy:
-`phext-dep-lint` run on this repo passes with a transitive
+`ashfall` run on this repo passes with a transitive
 count of 0.
 
 ## The policy: a phext-based audit
@@ -101,12 +101,12 @@ Given a project (workspace root) it verifies:
 ## Usage
 
 ```
-phext-dep-lint [--policy policy/audits.phext]
+ashfall [--policy policy/audits.phext]
                [--exceptions policy/exceptions.toml]
                [--format text|json] [--budget N]
                <project-dir>...
-phext-dep-lint --all projects.txt      # one dir per line
-phext-dep-lint --scan <dir>            # discover Cargo projects
+ashfall --all projects.txt      # one dir per line
+ashfall --scan <dir>            # discover Cargo projects
 ```
 
 Exit codes: 0 = all projects pass, 1 = violations found,

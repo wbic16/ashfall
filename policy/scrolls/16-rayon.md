@@ -12,4 +12,4 @@ reasoning: Bounded, known tree (5 packages), all of them small
   is hand-rolled thread pools in the lattice — a worse correctness
   surface than this drag. Pass; if the tree grows materially the
   audit is re-opened.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.

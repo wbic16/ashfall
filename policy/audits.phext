@@ -1,4 +1,4 @@
-# phext-dep-lint — audit record home
+# ashfall — audit record home
 
 This phext is the policy source of truth for phext-minimum-viable-
 dependencies. One scroll per crate (volumes 2.. of this book) records
@@ -39,7 +39,7 @@ reasoning: First-party substrate; refusing it would refuse the
   format. Its own external surface is minimal and each external is
   individually audited (xxhash-rust pass, base64 pass, xz2 FAIL —
   the `xz` feature is enabled by no consumer and should stay off).
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.
 crate: holo-phext
 examined-version: git rev bafed5f (locks pin a rev described as
   0.2.5; the repo's own manifest says 0.2.0 — version drift on
@@ -57,7 +57,7 @@ reasoning: First-party engine with a small, fully-audited external
   surface (23-package lock). The version drift noted above is a
   bookkeeping defect in the holo-phext repo, not a dependency
   problem; it is recorded here so it is not silent.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.
 crate: xxhash-rust
 examined-version: 0.8.5 (features: xxh3)
 what: Rust implementation of xxHash (xxh3), the content hash
@@ -70,7 +70,7 @@ verdict: pass
 reasoning: The cleanest shape an external crate can have: a leaf,
   single-purpose, doing one thing the standard library does not
   do. This is what minimum-viable looks like.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.
 crate: base64
 examined-version: 0.22
 what: Base64 encoding/decoding (RFC 4648).
@@ -82,7 +82,7 @@ verdict: pass
 reasoning: Leaf, single-purpose, and std has no base64. The cost
   of the dependency is exactly one crate; the cost of hand-rolling
   a correct codec is a permanent correctness surface. Pass.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.
 crate: percent-encoding
 examined-version: 2.3.1
 what: Percent-encoding/decoding for URLs (RFC 3986).
@@ -94,7 +94,7 @@ reasoning: A leaf. Strictly, percent-decoding is small enough to
   costs nothing transitively, and the audit standard is minimum
   viable dependencies, not minimum possible crate count at any
   correctness risk. Pass, recorded as convenience-with-zero-drag.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.
 crate: memmap2
 examined-version: 0.9
 what: Cross-platform memory-mapped file access — the mechanism
@@ -107,7 +107,7 @@ reasoning: Essential mechanism, one-package drag, and the safe
   wrapper over mmap syscalls is precisely the kind of unsafe-
   adjacent surface a small audited crate should own instead of
   every consumer hand-rolling it. Pass.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.
 crate: rayon
 examined-version: 1.10
 what: Work-stealing parallelism (parallel iterators) for CPU-bound
@@ -122,7 +122,7 @@ reasoning: Bounded, known tree (5 packages), all of them small
   is hand-rolled thread pools in the lattice — a worse correctness
   surface than this drag. Pass; if the tree grows materially the
   audit is re-opened.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.
 crate: serde
 examined-version: 1.0 (with derive)
 what: The standard Rust serialization framework; SQ uses it with
@@ -141,7 +141,7 @@ reasoning: Examined and passed with its cost named: the tree is
   serializer per project) is exactly the divergence slop this
   policy exists to prevent. New uses should prefer serde without
   derive where practical.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.
 crate: serde_json
 examined-version: 1.0
 what: JSON serialization/deserialization on serde — the REST wire
@@ -159,7 +159,7 @@ reasoning: The wire format is a real requirement and 10 known
   packages is a bounded, visible cost. Passed for the crate
   itself; its own dependents do not inherit this pass — each is
   audited or flagged on its own (see the zmij watch item).
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.
 crate: tokio
 examined-version: 1 (features in use: rt-multi-thread, macros,
   net, io-util, sync, time, signal)
@@ -179,7 +179,7 @@ reasoning: Passed WITH feature discipline, which is where tokio's
   features (fs, process, full, …) widens the tree silently and
   requires re-audit before use. The runtime itself is essential,
   maintained, and bounded under that discipline.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.
 crate: tempfile
 examined-version: 3
 what: Temporary file/directory creation with automatic cleanup.
@@ -198,7 +198,7 @@ reasoning: The canonical minimum-viable violation: twelve
   audit. phext-lattice's use stands as a baseline finding until
   the uses are replaced or a recorded per-project exception
   argues otherwise.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.
 crate: xz2
 examined-version: 0.1
 what: Rust bindings to the C liblzma (xz compression), with a
@@ -215,7 +215,7 @@ reasoning: An unused C binding with a build script is pure
   exchange for a feature nobody has switched on. If a real
   consumer for xz-compressed phext appears, it can be
   re-audited then — with the consumer named. Until then: fail.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.
 crate: raw_sync
 examined-version: 0.1.5
 what: Raw OS synchronization primitives (mutexes, events) over
@@ -235,7 +235,7 @@ reasoning: A 0.1.x, slow-moving crate carrying a 14-package tree
   policy/exceptions.toml — visible, reasoned, and the first
   candidate for a first-party replacement — not silently
   grandfathered.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.
 crate: shared_memory
 examined-version: 0.12.4
 what: Cross-platform shared-memory allocation/mapping for IPC.
@@ -253,4 +253,4 @@ reasoning: Eighteen packages to map shared memory — a facility
   audit verdict. SQ's continued use is recorded as a per-project
   exception in policy/exceptions.toml with the migration
   question left open and visible — not a silent pass.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.

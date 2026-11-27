@@ -1,4 +1,4 @@
-# phext-dep-lint per-project exceptions.
+# ashfall per-project exceptions.
 #
 # An exception is a recorded, reasoned, per-project allowance — never
 # silent, never global. Every crate exception must reference an audit

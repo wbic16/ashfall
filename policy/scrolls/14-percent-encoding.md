@@ -9,4 +9,4 @@ reasoning: A leaf. Strictly, percent-decoding is small enough to
   costs nothing transitively, and the audit standard is minimum
   viable dependencies, not minimum possible crate count at any
   correctness risk. Pass, recorded as convenience-with-zero-drag.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.

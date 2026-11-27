@@ -15,4 +15,4 @@ reasoning: The wire format is a real requirement and 10 known
   packages is a bounded, visible cost. Passed for the crate
   itself; its own dependents do not inherit this pass — each is
   audited or flagged on its own (see the zmij watch item).
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.

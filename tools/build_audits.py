@@ -3,7 +3,7 @@
 
 The scroll sources are the editable record — one file per crate audit,
 plus 00-home.md (the policy home scroll). The built phext is what
-phext-dep-lint reads. Never edit audits.phext by hand; edit a scroll
+ashfall reads. Never edit audits.phext by hand; edit a scroll
 source and rebuild.
 
     python3 tools/build_audits.py           # rebuild policy/audits.phext

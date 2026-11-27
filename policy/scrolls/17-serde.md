@@ -16,4 +16,4 @@ reasoning: Examined and passed with its cost named: the tree is
   serializer per project) is exactly the divergence slop this
   policy exists to prevent. New uses should prefer serde without
   derive where practical.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.

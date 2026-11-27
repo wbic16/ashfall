@@ -1,4 +1,4 @@
-//! phext-dep-lint — enforce phext-minimum-viable-dependencies.
+//! ashfall — enforce phext-minimum-viable-dependencies.
 //!
 //! Policy comes from a phext-based audit (policy/audits.phext): one
 //! scroll per crate, a passing verdict on record, or the crate is
@@ -91,7 +91,7 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
             }
             "-h" | "--help" => {
                 println!(
-                    "usage: phext-dep-lint [--policy audits.phext] [--exceptions exceptions.toml]\n"
+                    "usage: ashfall [--policy audits.phext] [--exceptions exceptions.toml]\n"
                 );
                 println!("                       [--format text|json] [--budget N]");
                 println!("                       <project-dir>... | --all <list-file> | --scan <dir>");
@@ -420,7 +420,7 @@ fn json_escape(s: &str) -> String {
 
 fn report_json(audits: &AuditSet, reports: &[ProjectReport]) -> String {
     let mut s = String::new();
-    s.push_str("{\n  \"tool\": \"phext-dep-lint\",\n  \"mode\": \"report\",\n");
+    s.push_str("{\n  \"tool\": \"ashfall\",\n  \"mode\": \"report\",\n");
     s.push_str(&format!(
         "  \"policy\": {{\"audited_pass\": {}, \"audited_fail\": {}, \"transitive_budget\": {}}},\n",
         audits.pass_count(),
@@ -489,7 +489,7 @@ fn report_json(audits: &AuditSet, reports: &[ProjectReport]) -> String {
 
 fn report_text(audits: &AuditSet, policy_path: &Path, reports: &[ProjectReport]) -> String {
     let mut s = String::new();
-    s.push_str("phext-dep-lint — REPORT MODE (findings only; not wired as a gate)\n");
+    s.push_str("ashfall — REPORT MODE (findings only; not wired as a gate)\n");
     s.push_str(&format!(
         "policy: {} — {} audits passing, {} failing on record; transitive budget {}\n",
         policy_path.display(),
@@ -552,14 +552,14 @@ fn main() -> ExitCode {
     let args = match parse_args(&argv) {
         Ok(a) => a,
         Err(e) => {
-            eprintln!("phext-dep-lint: {}", e);
+            eprintln!("ashfall: {}", e);
             return ExitCode::from(2);
         }
     };
     let audits = match policy::load_audits(&args.policy) {
         Ok(a) => a,
         Err(e) => {
-            eprintln!("phext-dep-lint: {}", e);
+            eprintln!("ashfall: {}", e);
             return ExitCode::from(2);
         }
     };
@@ -567,7 +567,7 @@ fn main() -> ExitCode {
         Some(p) => match policy::load_exceptions(p) {
             Ok(e) => e,
             Err(e) => {
-                eprintln!("phext-dep-lint: {}", e);
+                eprintln!("ashfall: {}", e);
                 return ExitCode::from(2);
             }
         },

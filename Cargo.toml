@@ -1,9 +1,14 @@
 [package]
-name = "phext-dep-lint"
+name = "ashfall"
 version = "0.1.0"
 edition = "2021"
 description = "Dependency linter enforcing phext-minimum-viable-dependencies: a Rust crate is allowed only if a phext-based audit scroll with a passing verdict is on record for it."
 license = "MIT"
+repository = "https://github.com/wbic16/ashfall"
+homepage = "https://github.com/wbic16/ashfall"
+readme = "README.md"
+keywords = ["dependencies", "lint", "audit", "supply-chain", "phext"]
+categories = ["command-line-utilities", "development-tools"]
 
 # Zero dependencies, by policy. This tool enforces the minimum-viable-
 # dependency rule, so it is built from the standard library alone:

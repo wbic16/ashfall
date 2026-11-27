@@ -15,4 +15,4 @@ reasoning: Eighteen packages to map shared memory — a facility
   audit verdict. SQ's continued use is recorded as a per-project
   exception in policy/exceptions.toml with the migration
   question left open and visible — not a silent pass.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.

@@ -13,4 +13,4 @@ reasoning: First-party substrate; refusing it would refuse the
   format. Its own external surface is minimal and each external is
   individually audited (xxhash-rust pass, base64 pass, xz2 FAIL —
   the `xz` feature is enabled by no consumer and should stay off).
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.

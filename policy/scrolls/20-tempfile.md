@@ -16,4 +16,4 @@ reasoning: The canonical minimum-viable violation: twelve
   audit. phext-lattice's use stands as a baseline finding until
   the uses are replaced or a recorded per-project exception
   argues otherwise.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.

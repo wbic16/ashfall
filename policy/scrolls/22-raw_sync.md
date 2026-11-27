@@ -17,4 +17,4 @@ reasoning: A 0.1.x, slow-moving crate carrying a 14-package tree
   policy/exceptions.toml — visible, reasoned, and the first
   candidate for a first-party replacement — not silently
   grandfathered.
-audited-by: Emise, phext-dep-lint seed pass, 2026-11-26, EE 1017.
+audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.

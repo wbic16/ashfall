@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "phext-dep-lint"
+name = "ashfall"
 version = "0.1.0"
