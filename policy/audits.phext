@@ -58,6 +58,41 @@ reasoning: First-party engine with a small, fully-audited external
   bookkeeping defect in the holo-phext repo, not a dependency
   problem; it is recorded here so it is not silent.
 audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.
+crate: phext-serve
+examined-version: 0.1.0 (in-tree, wbic16/ravel phext/serve)
+what: First-party serving machinery for the phext graph layer:
+  the SPARQL subset evaluator in-process (src/sparql.rs, 4,557
+  lines — the construct set enumerated in phext/SPARQL-SUBSET.md),
+  a shared bare-tokio HTTP/1.1 layer (src/http.rs — one accept
+  loop, one task per connection, Content-Length bodies), the
+  phext-serve binary (a holo-phext store host: SQ-compatible REST
+  plus /txn /quads /query with checkpointing) and the phext-sparql
+  line-protocol binary for non-Rust callers. Relocated from
+  phext-lattice in the 2026-11-26 de-slop (see phext/DESLOP.md).
+own-tree: 4 direct externals, each audited separately in this
+  phext: libphext 0.6.6 (PASS), holo-phext 0.2.5 (PASS, vendored
+  in-tree at vendor/holo-phext, rev bafed5f), serde_json (PASS),
+  tokio (PASS). Its transitive closure is 27 packages, all PASS.
+needed-for: The graph layer's library seat. ravel's Store,
+  SPARQL evaluation, and both HTTP servers (phext-serve's own and,
+  since the leg-D axum removal, raveld's daemon surface via
+  phext_serve::http) run on this crate; there is no second
+  implementation of any of it in the tree.
+verdict: pass
+reasoning: First-party code, examined the way the tree was
+  examined: this audit's author has read the crate end-to-end
+  across the de-slop relocation (leg C) and this leg — lib.rs,
+  sparql.rs, http.rs (factored out of the binary's proven server
+  code this leg so raveld could share it), and both binaries.
+  Its own sources contain no `unsafe` at all (grep-verified
+  2026-11-27): the one unsafe-bearing surface it touches is
+  memory-mapping inside libphext/holo-phext, each audited under
+  its own scroll. Behaviour is pinned by its 30 in-crate tests,
+  the ravel harness (72/72 end-to-end checks against the binary),
+  and the differential suite against the phext-lattice original.
+  Refusing it would refuse ravel's own serving layer; the honest
+  audit is this record of what it is and what it stands on.
+audited-by: Emise, ravel ashfall convergence (leg D), 2026-11-27, EE 1061.
 crate: xxhash-rust
 examined-version: 0.8.5 (features: xxh3)
 what: Rust implementation of xxHash (xxh3), the content hash
@@ -298,14 +333,52 @@ verdict: pass
 reasoning: Build-time only. One dep (proc-macro2, passed). The quasi-quoting half of the proc-macro stack; same fleet fact and same reasoning as proc-macro2 — declared directly in zero managed repos, present only under already-accepted derive paths.
 audited-by: Emise, ashfall fleet audit, 2026-11-27, EE 1037.
 crate: syn
-examined-version: 3.0.10
-what: Parser for Rust source code
-own-tree: 2 direct (non-optional) deps (proc-macro2, unicode-ident); optional: quote — crates.io metadata for the examined version.
-needed-for: appears in 24 managed repos; versions seen: 1.0.109, 1.0.96, 2.0.103, 2.0.111, 2.0.114; direct in: none — transitive only.
-verdict: under-review
-disposition: REVIEW — under review per Will, 2026-11-27 (phstbox total-complexity comparison); no verdict until that review lands.
-reasoning: Recorded as under review by ruling. Fleet fact for the review: syn is declared directly in zero managed repos — it exists only as transitive build-time weight under derive macros (24 repos). Use remains a finding meanwhile.
-audited-by: Emise, ashfall fleet audit, 2026-11-27, EE 1037.
+examined-version: 3.0.10 (features in use: full, via tokio-macros;
+  the 2.0.x line is the same crate under serde_derive in the
+  root ravel tree)
+what: A parser for Rust source code as a token stream: the AST
+  library every proc-macro derive is written against — it turns
+  the token stream rustc hands a macro into items, expressions,
+  types and attributes the macro can inspect.
+own-tree: 3 deps, all PASS: proc-macro2 1.0.107 (PASS), quote
+  1.0.47 (PASS, behind the `printing` feature), unicode-ident
+  1.0.27 (PASS). Fully audited, zero further depth. No build
+  script (`build = false`).
+needed-for: phext-serve via tokio 1.54.1 -> tokio-macros 2.7.2
+  (syn with feature `full`). Fleet-wide it is the transitive
+  build-time weight under every derive macro (24 managed repos,
+  direct in none) — including the already-PASS serde_derive path,
+  whose pass the EE 1037 record notes is revisited if syn lands
+  fail.
+verdict: pass
+disposition: REVIEW COMPLETE — this examination closes the
+  under-review recorded EE 1037 (phstbox total-complexity
+  comparison) with a pass verdict, 2026-11-27, EE 1055.
+reasoning: Examined from source, and the cost is named first:
+  at 67,023 lines syn is the largest single crate in
+  phext-serve's lock by source size — that weight is real. What
+  the examination shows it buys and where it sits: (1) syn is
+  compile-time only. It runs inside the rustc process while
+  tokio-macros and serde_derive expand; it never links into
+  phext-serve's binary, holds no runtime state, and its IO is
+  the token stream the compiler hands it — no files, no
+  network, no syscalls of its own. (2) Its own tree is three
+  PASS crates and stops there. (3) Its 212 `unsafe` grep hits
+  are mostly syn parsing the word `unsafe` in other people's
+  code (doc examples, `unsafe fn` AST nodes); the actual unsafe
+  code is confined to src/buffer.rs (a Cursor walking the token
+  buffer) and src/thread.rs (ThreadBound's unsafe Send/Sync
+  impls) — compile-time-process memory, unreachable from the
+  shipped server. The total-complexity comparison therefore
+  resolves on shape, not size: the alternative to syn is not a
+  smaller parser, it is every derive in the estate hand-parsing
+  token streams — more total code, written per-macro, tested
+  less. And a fail here would not remove syn from any tree; it
+  would falsify serde_derive's recorded PASS and leave
+  tokio-macros unbuildable, i.e. it would move the weight, not
+  cut it. Pass as a build-time-only component of the audited
+  derive path, with its size on the record as the standing cost.
+audited-by: Emise, ashfall phext-serve audit, 2026-11-27, EE 1055.
 crate: unicode-ident
 examined-version: 1.0.27
 what: Determine whether characters have the XID_Start or XID_Continue properties according to Unicode Standard Annex #31
@@ -333,13 +406,45 @@ reasoning: Zero required deps. The standard logging facade — a handful of macr
 audited-by: Emise, ashfall fleet audit, 2026-11-27, EE 1037.
 crate: memchr
 examined-version: 2.8.3
-what: Provides extremely fast (uses SIMD on x86_64, aarch64 and wasm32) routines for 1, 2 or 3 byte search and single substring search.
-own-tree: 0 direct (non-optional) deps; optional: log, rustc-std-workspace-core — crates.io metadata for the examined version.
-needed-for: appears in 22 managed repos; versions seen: 2.5.0, 2.6.4, 2.7.1, 2.7.4, 2.7.5; direct in: none — transitive only.
-verdict: under-review
-disposition: REVIEW — under review per Will, 2026-11-27 (phstbox total-complexity comparison); no verdict until that review lands.
-reasoning: Recorded as under review by ruling. Use remains a finding meanwhile.
-audited-by: Emise, ashfall fleet audit, 2026-11-27, EE 1037.
+what: Extremely fast search for 1, 2 or 3 bytes, or a single
+  substring, in a byte slice — SIMD-accelerated (SSE2/AVX2 on
+  x86_64, NEON on aarch64, simd128 on wasm32) with a portable
+  scalar fallback.
+own-tree: Zero required deps. Both optional deps are off in
+  phext-serve's tree: `log` (PASS; behind the `logging` feature,
+  not enabled) and rustc-std-workspace-core (std-internal builds
+  only). phext-serve's lock entry for memchr has no dependencies
+  list. No build script (`build = false`) — SIMD selection is
+  runtime CPU-feature detection, not build-time codegen.
+needed-for: phext-serve via serde_json 1.0.154 (PASS), whose
+  parser (src/read.rs) and serializer scan bytes through memchr
+  — it is the byte-search hot path of every JSON document
+  phext-serve serves. Transitive only; appears in 22 managed
+  repos.
+verdict: pass
+disposition: REVIEW COMPLETE — this examination closes the
+  under-review recorded EE 1037 (phstbox total-complexity
+  comparison) with a pass verdict, 2026-11-27, EE 1055.
+reasoning: Examined from source: 15,824 lines including its
+  in-tree test suites, #![no_std], laid out as
+  src/arch/{x86_64/{sse2,avx2}, aarch64/neon, wasm32/simd128,
+  all/generic} — per-arch SIMD modules over one generic scalar
+  implementation that is plain safe Rust. 349 unsafe hits are
+  concentrated where they must be: the arch modules' intrinsic
+  loads over raw pointers, each bounded by the slice length the
+  safe public API (memchr/memmem over &[u8]) hands down, with
+  runtime feature detection choosing the widest safe path. The
+  complexity comparison the review waited on resolves as
+  follows: memchr carries zero tree, one purpose, and no build
+  script; the work it does cannot be removed from the tree,
+  only moved — into serde_json's slower scalar scanning or into
+  a first-party SIMD byte-search, which would be this same
+  unsafe surface written by us with less testing behind it
+  (BurntSushi's crate is the ecosystem's reference
+  implementation, shared by ripgrep and serde_json alike).
+  Pass; the cost is internal unsafe in one leaf, contained and
+  named here.
+audited-by: Emise, ashfall phext-serve audit, 2026-11-27, EE 1055.
 crate: cpufeatures
 examined-version: 0.3.1
 what: Lightweight runtime CPU feature detection for aarch64, loongarch64, and x86/x86_64 targets, with no_std support and support for mobile targets including Android and iOS
@@ -700,25 +805,60 @@ disposition: REVIEW — under review per Will, 2026-11-27 (phstbox total-complex
 reasoning: Recorded as under review by ruling. Use remains a finding meanwhile.
 audited-by: Emise, ashfall fleet audit, 2026-11-27, EE 1037.
 crate: mio
-status: unaudited
-what: Lightweight non-blocking I/O.
-fleet-use: appears in 14 managed repos; versions seen: 0.8.10, 0.8.11, 0.8.8, 0.8.9, 1.0.2; direct in: none — transitive only.
-verdict: unaudited
-note: Recorded by the ashfall fleet census so the audit phext carries an
-  entry for every crate appearing in a managed tree. This is not an audit:
-  the crate has not been examined, and its use remains a finding until an
-  audit scroll with a verdict replaces this record.
-recorded-by: Emise, ashfall fleet census, 2026-11-27, EE 1037.
+examined-version: 1.2.5
+what: Lightweight non-blocking I/O: a readiness API (Poll,
+  Registry, Waker, Interest/Token) over the OS polling facilities
+  — epoll on Linux, kqueue on BSD/macOS, IOCP on Windows.
+own-tree: In phext-serve's lock, exactly 3 deps, all PASS: libc
+  0.2.191 (PASS), wasi 0.11.1 (PASS; wasip1 target only),
+  windows-sys 0.61.2 (PASS; Windows target only). The optional
+  `log` dep (PASS) is not enabled in this tree — it does not
+  appear under mio in the lock. No build script (`build = false`).
+needed-for: phext-serve via tokio 1.54.1 — mio is tokio's reactor
+  substrate: the net and signal drivers sit on Poll. Also under
+  holo-phext's tokio. Transitive only; appears in 14 managed
+  repos.
+verdict: pass
+reasoning: Examined from source: 14,047 lines, laid out as
+  src/sys/{unix,windows,wasip1,shell} with the Unix selector
+  under src/sys/unix/selector (epoll/kqueue). 166 unsafe sites,
+  all of one kind: libc syscall wrappers (epoll_create/epoll_ctl/
+  kevent, pipe for the waker) encapsulated behind the safe Poll
+  API — the unsafe is the syscall boundary itself, not logic
+  built on raw pointers. No build script, no code generation, no
+  network reach of its own (it registers fds the caller hands
+  it). tokio's PASS (19-tokio.md) already presupposes this layer:
+  an async runtime needs an OS poller, and a first-party epoll
+  wrapper would duplicate exactly this unsafe surface with a
+  fraction of the field testing. Pass as the reactor leaf of the
+  audited tokio tree.
+audited-by: Emise, ashfall phext-serve audit, 2026-11-27, EE 1055.
 crate: pin-project-lite
-status: unaudited
-what: A lightweight version of pin-project written with declarative macros.
-fleet-use: appears in 14 managed repos; versions seen: 0.2.13, 0.2.16, 0.2.17, 0.2.18; direct in: none — transitive only.
-verdict: unaudited
-note: Recorded by the ashfall fleet census so the audit phext carries an
-  entry for every crate appearing in a managed tree. This is not an audit:
-  the crate has not been examined, and its use remains a finding until an
-  audit scroll with a verdict replaces this record.
-recorded-by: Emise, ashfall fleet census, 2026-11-27, EE 1037.
+examined-version: 0.2.18
+what: Pin projection (projecting Pin<&mut T> onto a struct's
+  fields) implemented as a single declarative macro, pin_project!.
+own-tree: Zero. No [dependencies] section in its manifest at all
+  — and because it is macro_rules, not a proc-macro, there is no
+  hidden proc-macro2/quote/syn tree either. No build script
+  (`build = false`).
+needed-for: phext-serve via tokio 1.54.1, which uses it for the
+  pin projections inside its own futures (io, time, sync
+  primitives). Transitive only; appears in 14 managed repos.
+verdict: pass
+reasoning: Examined from source: the whole crate is src/lib.rs,
+  1,772 lines, the bulk of it documentation. Avoiding the
+  proc-macro stack is this crate's reason to exist — it is the
+  de-slopped sibling of pin-project (which drags
+  pin-project-internal + syn), and its shape is exactly what the
+  audit exists to reward: one macro, zero tree. The macro
+  expansion does contain the expected unsafe Pin::new_unchecked
+  projections — that is the mechanism of pin projection itself,
+  generated only for the fields the caller declares pinned, and
+  the crate's own docs state the contract plainly ("Both are
+  completely safe unless you write other unsafe code"). No
+  syscalls, no IO, no runtime code of its own beyond the
+  expansion.
+audited-by: Emise, ashfall phext-serve audit, 2026-11-27, EE 1055.
 crate: ring
 status: unaudited
 what: An experiment.
@@ -903,15 +1043,33 @@ verdict: pass
 reasoning: Zero-dependency pre-allocated storage arena. Single-purpose leaf, examined individually; part of tokio's already-passed tree.
 audited-by: Emise, ashfall fleet audit, 2026-11-27, EE 1037.
 crate: socket2
-status: unaudited
-what: Utilities for handling networking sockets with a maximal amount of configuration possible intended.
-fleet-use: appears in 13 managed repos; versions seen: 0.4.10, 0.4.9, 0.5.10, 0.5.4, 0.5.5; direct in: Exocortexia, exo.
-verdict: unaudited
-note: Recorded by the ashfall fleet census so the audit phext carries an
-  entry for every crate appearing in a managed tree. This is not an audit:
-  the crate has not been examined, and its use remains a finding until an
-  audit scroll with a verdict replaces this record.
-recorded-by: Emise, ashfall fleet census, 2026-11-27, EE 1037.
+examined-version: 0.6.5
+what: Socket facilities std does not expose: a Socket type with
+  full setsockopt/getsockopt-level configuration, SockAddr
+  handling, and socket creation options (reuse, nonblocking,
+  buffers, keepalive, …).
+own-tree: 2 deps, both PASS: libc 0.2.191 (cfg unix/wasi) and
+  windows-sys >=0.60, <0.62 (cfg windows only), resolving to
+  0.61.2 in phext-serve's lock. No build script (`build = false`).
+needed-for: phext-serve via tokio 1.54.1's net feature — tokio
+  builds its TCP/UDP sockets through socket2 to set the options
+  std's TcpListener cannot. Direct in exo and Exocortexia
+  elsewhere in the fleet; transitive here. Appears in 13 managed
+  repos.
+verdict: pass
+reasoning: Examined from source: 8,270 lines — src/lib.rs,
+  src/socket.rs, src/sockaddr.rs, src/sockref.rs over
+  src/sys/unix.rs (and a Windows twin) written directly on the
+  audited libc bindings. 247 unsafe sites, all the same shape:
+  one libc socket syscall (socket/bind/listen/setsockopt/…) per
+  safe method, results checked into io::Result, fds owned and
+  closed on drop. No build script, no allocation games, no reach
+  beyond the socket syscalls its API names. The network reach it
+  has is precisely the reach tokio's server exists to have —
+  sockets are phext-serve's job, and this is the audited way the
+  tokio tree configures them. Refusing it would push tokio's
+  listener setup into hand-written libc calls in consumer code.
+audited-by: Emise, ashfall phext-serve audit, 2026-11-27, EE 1055.
 crate: thiserror-impl
 status: unaudited
 what: Implementation detail of the `thiserror` crate
@@ -923,15 +1081,31 @@ note: Recorded by the ashfall fleet census so the audit phext carries an
   audit scroll with a verdict replaces this record.
 recorded-by: Emise, ashfall fleet census, 2026-11-27, EE 1037.
 crate: tokio-macros
-status: unaudited
-what: Tokio's proc macros.
-fleet-use: appears in 13 managed repos; versions seen: 2.1.0, 2.2.0, 2.4.0, 2.5.0, 2.6.0; direct in: none — transitive only.
-verdict: unaudited
-note: Recorded by the ashfall fleet census so the audit phext carries an
-  entry for every crate appearing in a managed tree. This is not an audit:
-  the crate has not been examined, and its use remains a finding until an
-  audit scroll with a verdict replaces this record.
-recorded-by: Emise, ashfall fleet census, 2026-11-27, EE 1037.
+examined-version: 2.7.2
+what: Tokio's proc macros: #[tokio::main] and #[tokio::test]
+  (the entry-point attributes that build the runtime and block
+  on the async fn) and the internal machinery of select!.
+own-tree: 3 deps, all PASS: proc-macro2 1.0.107 (PASS), quote
+  1.0.47 (PASS), syn 3.0.10 with feature `full` (PASS — audited
+  in this same pass, 90004-syn.md). No build script
+  (`build = false`); proc-macro crate (`proc-macro = true`), so
+  it runs at compile time only and links nothing into the built
+  binary.
+needed-for: phext-serve via tokio 1.54.1's macros feature —
+  phext-serve's entry point is a #[tokio::main] fn. Transitive
+  only; appears in 13 managed repos.
+verdict: pass
+reasoning: Examined from source: 1,558 lines total — src/lib.rs
+  (668), src/entry.rs (781, the main/test attribute expansion),
+  src/select.rs (109). Zero unsafe anywhere in the crate. The
+  expansion it generates is ordinary tokio runtime-construction
+  code (Builder::new_multi_thread etc.) — the same code a user
+  would write by hand to avoid the macro, which is the honest
+  comparison: the macro saves a boilerplate block, costs three
+  already-audited build-time deps, and adds no runtime surface
+  whatsoever. Auditing tokio (PASS) while denying its own macro
+  crate would only push the boilerplate into every consumer.
+audited-by: Emise, ashfall phext-serve audit, 2026-11-27, EE 1055.
 crate: wasm-bindgen-macro
 status: unaudited
 what: Definition of the `#[wasm_bindgen]` attribute, an internal dependency
@@ -973,15 +1147,41 @@ note: Recorded by the ashfall fleet census so the audit phext carries an
   audit scroll with a verdict replaces this record.
 recorded-by: Emise, ashfall fleet census, 2026-11-27, EE 1037.
 crate: zmij
-status: unaudited
-what: A double-to-string conversion algorithm based on Schubfach and xjb
-fleet-use: appears in 13 managed repos; versions seen: 1.0.13, 1.0.21, 1.0.23; direct in: none — transitive only.
-verdict: unaudited
-note: Recorded by the ashfall fleet census so the audit phext carries an
-  entry for every crate appearing in a managed tree. This is not an audit:
-  the crate has not been examined, and its use remains a finding until an
-  audit scroll with a verdict replaces this record.
-recorded-by: Emise, ashfall fleet census, 2026-11-27, EE 1037.
+examined-version: 1.0.23
+what: Double-to-string conversion: formats an f64 as the
+  shortest decimal string that round-trips, using the Schubfach
+  algorithm (with the yy fallback path). serde_json 1.0.154's
+  float formatter — the role ryu played in earlier serde_json.
+own-tree: Zero non-optional deps. Its only optional dep,
+  no-panic, is not enabled by serde_json and does not appear in
+  phext-serve's lock (the lock's zmij entry has no dependencies
+  list). Dev-dependencies (ryu, rand, criterion, …) are test-only
+  and never enter a consumer tree.
+needed-for: phext-serve via serde_json 1.0.154 (PASS,
+  18-serde_json.md), whose src/number.rs formats floats through
+  zmij. Transitive only; appears in 13 managed repos.
+verdict: pass
+reasoning: Examined from source: 2,373 lines — src/lib.rs,
+  src/traits.rs, src/stdarch_x86.rs — #![no_std],
+  #![deny(unsafe_op_in_unsafe_fn)]. The lib.rs header states the
+  provenance honestly: a line-by-line Rust port of Victor
+  Zverovich's C++ zmij (the fmt-library float formatter), i.e.
+  the algorithm arrives with a widely-deployed reference
+  implementation behind it, and the crate ships
+  tests/exhaustive.rs and tests/ryu_comparison.rs against the
+  previous formatter. 72 unsafe sites, in the formatting core's
+  buffer writes and the x86 SIMD path — bounded writes into a
+  caller-provided fixed buffer, no allocation, no IO. It is the
+  only crate of this pass WITH a build script, so build.rs was
+  read in full: it runs `rustc --version` and inspects
+  OPT_LEVEL, emitting only check-cfg declarations and the
+  zmij_no_select_unpredictable cfg for rustc < 1.88 — no network,
+  no file writes, no generated code. Cost named: zmij is young
+  (1.0.x) and replaces ryu, a crate with a longer record; the
+  pass rests on the port's provenance, the shipped exhaustive
+  tests, and serde_json's own adoption vetting — if zmij's
+  record sours, this scroll is the one to revisit first.
+audited-by: Emise, ashfall phext-serve audit, 2026-11-27, EE 1055.
 crate: crc32fast
 status: unaudited
 what: Fast, SIMD-accelerated CRC32 (IEEE) checksum computation
@@ -1013,15 +1213,30 @@ note: Recorded by the ashfall fleet census so the audit phext carries an
   audit scroll with a verdict replaces this record.
 recorded-by: Emise, ashfall fleet census, 2026-11-27, EE 1037.
 crate: errno
-status: unaudited
-what: Cross-platform interface to the `errno` variable.
-fleet-use: appears in 12 managed repos; versions seen: 0.3.12, 0.3.14, 0.3.15, 0.3.3, 0.3.5; direct in: none — transitive only.
-verdict: unaudited
-note: Recorded by the ashfall fleet census so the audit phext carries an
-  entry for every crate appearing in a managed tree. This is not an audit:
-  the crate has not been examined, and its use remains a finding until an
-  audit scroll with a verdict replaces this record.
-recorded-by: Emise, ashfall fleet census, 2026-11-27, EE 1037.
+examined-version: 0.3.15
+what: Cross-platform interface to the `errno` variable — read and
+  set the calling thread's errno and render it as a string.
+own-tree: 2 reachable deps, both PASS: libc (cfg unix/hermit/wasi;
+  PASS, 90001-libc.md) and windows-sys >=0.52, <0.62 (cfg windows
+  only; PASS). In phext-serve's lock it resolves to exactly libc
+  0.2.191 + windows-sys 0.61.2. No build script (`build = false`).
+needed-for: phext-serve via tokio 1.54.1 (signal feature) ->
+  signal-hook-registry 1.4.8 -> errno 0.3.15. Transitive only;
+  appears in 12 managed repos.
+verdict: pass
+reasoning: Examined from source in the cargo registry cache:
+  483 lines total across src/lib.rs, src/sys.rs, src/unix.rs,
+  src/windows.rs, src/wasi.rs, src/hermit.rs. The Unix backend
+  (src/unix.rs, adapted from libstd's own sys/unix/os.rs) does
+  exactly three FFI things: call the platform errno-location
+  extern (`__errno_location` on Linux), and strerror_r/strlen via
+  the audited libc. 12 unsafe sites, all of that shape — no
+  allocation tricks, no syscalls beyond libc's, no network or
+  file reach. This is the smallest possible surface for what it
+  does; signal-hook-registry cannot report signal errors without
+  an errno source, and the alternative is every consumer declaring
+  the same extern itself.
+audited-by: Emise, ashfall phext-serve audit, 2026-11-27, EE 1055.
 crate: futures-channel
 examined-version: 0.3.34
 what: Channels for asynchronous communication using futures-rs.
@@ -1082,15 +1297,35 @@ note: Recorded by the ashfall fleet census so the audit phext carries an
   audit scroll with a verdict replaces this record.
 recorded-by: Emise, ashfall fleet census, 2026-11-27, EE 1037.
 crate: signal-hook-registry
-status: unaudited
-what: Backend crate for signal-hook
-fleet-use: appears in 12 managed repos; versions seen: 1.4.1, 1.4.2, 1.4.5, 1.4.7, 1.4.8; direct in: none — transitive only.
-verdict: unaudited
-note: Recorded by the ashfall fleet census so the audit phext carries an
-  entry for every crate appearing in a managed tree. This is not an audit:
-  the crate has not been examined, and its use remains a finding until an
-  audit scroll with a verdict replaces this record.
-recorded-by: Emise, ashfall fleet census, 2026-11-27, EE 1037.
+examined-version: 1.4.8
+what: The backend of signal-hook: a global registry that
+  multiplexes Unix signal callbacks — multiple subscribers per
+  signal, dispatched from one installed handler per signal.
+own-tree: 2 deps: libc (PASS) and errno >=0.2, <0.4, resolving to
+  errno 0.3.15 in phext-serve's lock (PASS — audited in this same
+  pass, 90083-errno.md). No build script (`build = false`).
+needed-for: phext-serve via tokio 1.54.1's signal feature —
+  tokio's signal driver (Ctrl-C / SIGTERM handling for graceful
+  shutdown) registers through this registry. Transitive only;
+  appears in 12 managed repos.
+verdict: pass
+reasoning: Examined from source: 1,273 lines in three files —
+  src/lib.rs (870, registry + sigaction install via libc),
+  src/half_lock.rs (232), src/vec_map.rs (171). This is the
+  most delicate crate of the phext-serve ten, because it runs
+  code inside a signal handler, and the examination weighted
+  that: the design is built specifically for it — the handler
+  path uses only async-signal-safe operations, registry reads in
+  handler context go through the half_lock (a spin/read structure
+  designed so a handler never blocks on a lock a interrupted
+  thread holds), and errno is preserved via the audited errno
+  crate. 42 unsafe sites, concentrated in sigaction registration
+  and the handler dispatch, which is the irreducible FFI core of
+  the job. The alternative shape — phext-serve or tokio
+  hand-rolling sigaction + a global callback table — is this
+  same mechanism written once more, worse. Single purpose,
+  two audited deps, mechanism matched to the hazard: pass.
+audited-by: Emise, ashfall phext-serve audit, 2026-11-27, EE 1055.
 crate: tracing
 examined-version: 0.1.44
 what: Application-level tracing for Rust.
@@ -1290,15 +1525,34 @@ note: Recorded by the ashfall fleet census so the audit phext carries an
   audit scroll with a verdict replaces this record.
 recorded-by: Emise, ashfall fleet census, 2026-11-27, EE 1037.
 crate: windows-link
-status: unaudited
-what: Not yet examined.
-fleet-use: appears in 11 managed repos; versions seen: 0.1.3, 0.2.1; direct in: none — transitive only.
-verdict: unaudited
-note: Recorded by the ashfall fleet census so the audit phext carries an
-  entry for every crate appearing in a managed tree. This is not an audit:
-  the crate has not been examined, and its use remains a finding until an
-  audit scroll with a verdict replaces this record.
-recorded-by: Emise, ashfall fleet census, 2026-11-27, EE 1037.
+examined-version: 0.2.1
+what: One macro, `link!`, which defines an external function
+  import — on Windows as a raw-dylib import (no import library
+  needed at link time), so the windows-sys family can name Win32
+  functions without .lib files.
+own-tree: Zero. No dependencies of any kind, no build script
+  (`build = false`).
+needed-for: phext-serve's lock carries it only as the single
+  dependency of windows-sys 0.61.2 (PASS), which tokio/mio/errno
+  pull for Windows targets. Transitive only; appears in 11
+  managed repos.
+verdict: pass
+reasoning: Examined from source — the entire crate is
+  src/lib.rs, 39 lines, three cfg arms of one macro_rules
+  definition, #![no_std], zero unsafe of its own (the macro
+  emits an extern block; calling the declared functions is the
+  consumer's unsafe, as with any FFI declaration). What it
+  compiles to on Linux, stated plainly: nothing in phext-serve.
+  windows-sys is target-gated to Windows, so on the Linux build
+  neither windows-sys nor windows-link is compiled at all —
+  windows-link exists in phext-serve's Cargo.lock only because
+  the lock records the all-targets resolution. Even where it is
+  compiled (Windows), the cfg(not(windows)) arm shows the shape:
+  off Windows the macro degrades to a plain extern declaration
+  with no raw-dylib attributes. A 39-line macro with no tree is
+  the minimum possible shape for the raw-dylib mechanism
+  windows-sys is built on.
+audited-by: Emise, ashfall phext-serve audit, 2026-11-27, EE 1055.
 crate: adler2
 status: unaudited
 what: A simple clean-room implementation of the Adler-32 checksum
@@ -1320,15 +1574,46 @@ note: Recorded by the ashfall fleet census so the audit phext carries an
   audit scroll with a verdict replaces this record.
 recorded-by: Emise, ashfall fleet census, 2026-11-27, EE 1037.
 crate: anyhow
-status: unaudited
-what: Flexible concrete Error type built on std::error::Error
-fleet-use: appears in 10 managed repos; versions seen: 1.0.100, 1.0.102, 1.0.103, 1.0.71, 1.0.75; direct in: gluesql, holostore, openfang, phext-mcp, ravel, rustlings.
-verdict: unaudited
-note: Recorded by the ashfall fleet census so the audit phext carries an
-  entry for every crate appearing in a managed tree. This is not an audit:
-  the crate has not been examined, and its use remains a finding until an
-  audit scroll with a verdict replaces this record.
-recorded-by: Emise, ashfall fleet census, 2026-11-27, EE 1037.
+examined-version: 1.0.100 (lock resolution in ravel)
+what: A flexible concrete Error type: one `anyhow::Error` wrapping
+  any `std::error::Error + Send + Sync`, with context chains
+  (`Context`), formatted bail-outs (`anyhow!`, `bail!`, `ensure!`),
+  and downcasting back to the concrete error.
+own-tree: Zero. anyhow 1.0.100 has no dependencies at all — its
+  manifest's only feature is `std` (default on); there is no
+  backtrace crate (capture, when it happens, is std's own
+  `std::backtrace` behind a build-probe). It does carry a
+  build.rs: it compiles small probe programs with the build's own
+  rustc to detect nightly `error_generic_member_access` support —
+  feature detection only; it writes no generated code into the
+  crate and reaches nothing outside the target directory.
+needed-for: Error propagation across essentially the whole ravel
+  tree (the daemon, the graph layer, the CLI): `Result<T>` with
+  context strings is the codebase's one error idiom, and the
+  alternative in-tree error enum would be a tree-wide rewrite to
+  save exactly one dependency-free crate.
+verdict: pass
+disposition: AUDIT COMPLETE — replaces the census record of
+  EE 1037 (status: unaudited) with an examined pass, 2026-11-27,
+  EE 1061.
+reasoning: Examined from source: 4,459 lines across 12 modules
+  (lib.rs docs/API, error.rs the erased-error core, chain.rs,
+  context.rs, fmt.rs, kind.rs, wrapper.rs, ptr.rs, macros.rs,
+  ensure.rs, backtrace.rs, nightly.rs). The crate does no I/O, no
+  networking, no allocation beyond the one box per error value.
+  Its unsafe is real and named: ~121 hits, concentrated in
+  error.rs (90) and ptr.rs (11) — the type-erasure core, where a
+  `*mut ()` plus a hand-written vtable (object_downcast,
+  object_drop, object_ref) stands in for a trait object so Error
+  can be one thin pointer and context can wrap without a second
+  allocation. That is the crate's whole design, it is the most
+  scrutinised error crate in the ecosystem (dtolnay), and the
+  invariants are local: every vtable entry is generated per
+  concrete E in the same module that defines the erasure. The
+  remaining unsafe (fmt.rs, ensure.rs, context.rs, lib.rs) is
+  small-count and of the same character. Pass: zero tree, no
+  ambient authority, unsafe confined to a reviewed erasure core.
+audited-by: Emise, ravel ashfall convergence (leg D), 2026-11-27, EE 1061.
 crate: chrono
 examined-version: 0.4.45
 what: Date and time library for Rust
