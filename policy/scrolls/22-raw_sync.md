@@ -18,3 +18,8 @@ reasoning: A 0.1.x, slow-moving crate carrying a 14-package tree
   candidate for a first-party replacement — not silently
   grandfathered.
 audited-by: Emise, ashfall seed pass, 2026-11-26, EE 1017.
+disposition: removal in progress — Will, 2026-11-27: REMOVE from SQ;
+  the primitives are being re-implemented first-party (separate
+  implementation dispatch). Verdict stands FAIL; SQ's exception is
+  annotated with this ruling and stands until the removal lands.
+updated: Emise, ashfall fleet audit, 2026-11-27, EE 1037.
